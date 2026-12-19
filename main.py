@@ -1,44 +1,39 @@
-# main.py — бій героя з босом (Dungeon Code, версія 0.3)
-from heroes import Warrior, Mage, Rogue
-from enemies import Boss
-from items import Weapon, Potion
+# items.py — предмети та інвентар (композиція: герой «має» інвентар)
+class Item:
+    def __init__(self, name, power=0, rarity="звичайний"):
+        self.name = name
+        self.power = power
+        self.rarity = rarity
 
-CLASSES = {"1": Warrior, "2": Mage, "3": Rogue}
+    def __str__(self):
+        return f"{self.name} ({self.rarity}, сила {self.power})"
 
-choice = input("Обери героя: 1 — Воїн, 2 — Маг, 3 — Розвідник: ")
 
-name = input("Ім'я героя: ")
+class Weapon(Item):
+    def equip(self, hero):
+        hero.attack += self.power
 
-hero = CLASSES.get(choice, Mage)(name)
-sword = Weapon("Меч новачка", 4)
 
-hero.inventory.add(sword)
+class Potion(Item):
+    def use(self, hero):
+        hero.hp += self.power
 
-hero.inventory.add(Potion("Мале зілля", 30))
 
-sword.equip(hero)
+class Inventory:
+    def __init__(self):
+        self.items = []
 
-boss = Boss("Король гоблінів", 170, 11)
-print(hero)
-print(boss)
+    def add(self, item):
+        self.items.append(item)
 
-round_no = 1
-while hero.is_alive() and boss.is_alive():
-    print(f"\n--- Раунд {round_no} ---")
-    if round_no % 3 == 0:
-        damage = hero.special(boss)
-        print(f"{hero.name} — особливий удар! -{damage}  (у боса {boss.hp} HP)")
-    else:
-        damage = hero.hit(boss)
-        print(f"{hero.name} б'є {boss.name}: -{damage}  (у боса {boss.hp} HP)")
-    if boss.is_alive():
-        damage = boss.hit(hero)
-        print(f"{boss.name} б'є {hero.name}: -{damage}  (у героя {hero.hp} HP)")
-    if hero.is_alive() and hero.hp < hero.max_hp * 0.4:
-        potion = hero.inventory.use_potion(hero)
-        if potion:
-            print(f"{hero.name} п'є «{potion.name}»: HP {hero.hp}")
+    def use_potion(self, hero):
+        """Знаходить перше зілля, застосовує його й прибирає з інвентаря."""
+        for item in self.items:
+            if isinstance(item, Potion):
+                self.items.remove(item)
+                item.use(hero)
+                return item
+        return None
 
-    round_no += 1
-
-print("\nПеремога!" if hero.is_alive() else "\nПоразка...")
+    def __len__(self):
+        return len(self.items)
